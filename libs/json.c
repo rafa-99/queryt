@@ -6,9 +6,22 @@
 json_object *
 jsonParseString (char *stringedJSON)
 {
-	return (stringedJSON != NULL && strlen (stringedJSON) > 0)
-		? json_tokener_parse (stringedJSON)
-		: NULL;
+	json_object *root = NULL;
+
+	if (stringedJSON != NULL && strlen (stringedJSON) > 0)
+	{
+		// YouTube's JSON nests deeper than json-c's default limit (32),
+		// which makes json_tokener_parse fail with "nesting too deep"
+		json_tokener *tok = json_tokener_new_ex (JSONDEPTH);
+		if (tok != NULL)
+		{
+			root = json_tokener_parse_ex (tok, stringedJSON,
+					strlen (stringedJSON));
+			json_tokener_free (tok);
+		}
+	}
+
+	return root;
 }
 
 json_object *
@@ -51,6 +64,11 @@ videoCounter (json_object *contents)
 	int counter = 0;
 	json_object *iterator;
 
+	if (json_object_get_type (contents) != json_type_array)
+	{
+		return 0;
+	}
+
 	for (int i = 0; i < json_object_array_length (contents); i++)
 	{
 		iterator = json_object_array_get_idx (contents, i);
@@ -80,9 +98,9 @@ generateVideos (json_object *contents)
 
 	for (int i = 0, j = 0; i < json_object_array_length (contents); i++)
 	{
-		// Initializing Vars For Each Video Structure
-		char title[TITLE + 1], author[AUTHOR + 1], id[VIDEOID + 1],
-		duration[DURATION + 1];
+		// Strings returned by json-c are owned by the JSON tree and stay
+		// valid until json_object_put; createVideo copies them to the heap
+		const char *title, *author, *id, *duration;
 		json_object *iterator = json_object_array_get_idx (contents, i),
 			    *dataHolder;
 
@@ -93,26 +111,26 @@ generateVideos (json_object *contents)
 			// ID Path
 			dataHolder = objectPathNavigator (
 					iterator, idPath, sizeof (idPath) / sizeof (idPath[0]));
-			strcpy (id, json_object_get_string (dataHolder));
+			id = json_object_get_string (dataHolder);
 
 			// Title Path
 			dataHolder = objectPathNavigator (
 					iterator, titlePath, sizeof (titlePath) / sizeof (titlePath[0]));
-			strcpy (title, json_object_get_string (dataHolder));
+			title = json_object_get_string (dataHolder);
 
 			// Author Path
 			dataHolder = objectPathNavigator (iterator, authorPath,
 					sizeof (authorPath)
 					/ sizeof (authorPath[0]));
-			strcpy (author, json_object_get_string (dataHolder));
+			author = json_object_get_string (dataHolder);
 
 			// Video Length Path
 			dataHolder = objectPathNavigator (iterator, lengthPath,
 					sizeof (lengthPath)
 					/ sizeof (lengthPath[0]));
-			(json_object_get_type (dataHolder) != json_type_null)
-				? strcpy (duration, json_object_get_string (dataHolder))
-				: strcpy (duration, "LIVE NOW");
+			duration = (json_object_get_type (dataHolder) != json_type_null)
+				? json_object_get_string (dataHolder)
+				: "LIVE NOW";
 
 			// Creating Videos Data
 			videos[j++] = createVideo (title, author, id, duration);

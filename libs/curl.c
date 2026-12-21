@@ -8,10 +8,17 @@
 size_t
 downloadCallback (char *ptr, size_t size, size_t nmemb, String *output)
 {
-	output->length += nmemb;
-	output->string = realloc (output->string, output->length + 1);
-	strcat (output->string, ptr);
-	return size * nmemb;
+	size_t n = size * nmemb;
+	char *tmp = realloc (output->string, output->length + n + 1);
+	if (tmp == NULL)
+	{
+		return 0;
+	}
+	output->string = tmp;
+	memcpy (output->string + output->length, ptr, n);
+	output->length += n;
+	output->string[output->length] = '\0';
+	return n;
 }
 
 char *

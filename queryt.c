@@ -99,9 +99,9 @@ processOptions (int *options, char **args, int argc)
 					{
 						Video *videos = generateVideos (handler);
 						json_object_put (queryRoot);
-						int printedVideos
-							= (options[2] && checkNumber (args[1]) > 0)
-							? checkNumber (args[1])
+						int max = (options[2]) ? checkNumber (args[1]) : 0;
+						int printedVideos = (max > 0 && max < videoCount)
+							? max
 							: videoCount;
 						char *format = (options[0]) ? args[0] : "";
 						printVideo (format, videos, printedVideos);

@@ -6,6 +6,7 @@
 #define VIDEOID 11
 #define DURATION 8
 #define MAXLENGTH 256
+#define JSONDEPTH 512
 
 json_object *jsonParseString (char *stringedJSON);
 json_object *objectPathNavigator (json_object *object, char path[][MAXLENGTH],

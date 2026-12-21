@@ -14,62 +14,30 @@ queryNormalizer (char *query)
 	char *norm = NULL;
 	if (query != NULL && strlen (query) > 0)
 	{
-		// Declaring Initial Query Size
-		int querySize = strlen (query);
+		static const char hex[] = "0123456789ABCDEF";
+		size_t len = strlen (query);
 
-		// Calculating Normalized Query Size Allocation
-		for (int i = 0; i < strlen (query); i++)
+		// Worst case every byte becomes %XX
+		norm = (char *)calloc (len * 3 + 1, sizeof (char));
+
+		// Spaces become '+', URL-safe characters stay as they are and every
+		// other byte (including UTF-8 multibyte sequences) is percent-encoded
+		for (size_t i = 0, k = 0; i < len; i++)
 		{
-			if (query[i] == '+' || query[i] == '#' || query[i] == '&')
+			unsigned char c = (unsigned char)query[i];
+			if (c == ' ')
 			{
-				querySize += 2;
+				norm[k++] = '+';
 			}
-		}
-
-		// Allocating Memory
-		norm = (char *)calloc (querySize + 1, sizeof (char));
-
-		// Creating New Normalized Query
-		for (int i = 0, added = 0; i < strlen (query); i++)
-		{
-			switch (query[i])
+			else if (isalnum (c) || c == '-' || c == '_' || c == '.' || c == '~')
 			{
-				case '+':
-					/* fall through */
-				case '#':
-					/* fall through */
-				case '&':
-					for (int j = 0; j < 3; j++)
-					{
-						switch (j)
-						{
-							case 0:
-								norm[i + j + added] = '%';
-								break;
-							case 1:
-								norm[i + j + added] = '2';
-								break;
-							case 2:
-								switch (query[i])
-								{
-									case '+':
-										norm[i + j + added] = 'B';
-										break;
-									case '#':
-										norm[i + j + added] = '3';
-										break;
-									case '&':
-										norm[i + j + added] = '6';
-								}
-						}
-					}
-					added += 2;
-					break;
-				case ' ':
-					norm[i + added] = '+';
-					break;
-				default:
-					norm[i + added] = query[i];
+				norm[k++] = c;
+			}
+			else
+			{
+				norm[k++] = '%';
+				norm[k++] = hex[c >> 4];
+				norm[k++] = hex[c & 0x0F];
 			}
 		}
 	}
@@ -86,7 +54,11 @@ extractQueryJSON (char *youtubeurl)
 		char *htmlPage = downloadPage (youtubeurl);
 		if (htmlPage != NULL && strlen (htmlPage) > 0)
 		{
-			char *jsonVar = strstr (htmlPage, JSONVAR) + strlen (JSONVAR);
+			char *jsonVar = strstr (htmlPage, JSONVAR);
+			if (jsonVar != NULL)
+			{
+				jsonVar += strlen (JSONVAR);
+			}
 			if (jsonVar != NULL && strlen (jsonVar) > 0)
 			{
 				json = (char *)calloc (strlen (jsonVar) + 1, sizeof (char));

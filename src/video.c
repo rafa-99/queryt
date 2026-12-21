@@ -4,10 +4,13 @@
 #include <stdlib.h>
 #include <string.h>
 
+#define STR(s) ((s) != NULL ? (s) : "")
+
 Video
-createVideo (char *title, char *author, char *id, char *duration)
+createVideo (const char *title, const char *author, const char *id,
+             const char *duration)
 {
-	Video video;
+	Video video = { 0 };
 
 	if (title != NULL && strlen (title) > 0)
 	{
@@ -48,16 +51,16 @@ printVideo (char *format, Video *videos, int numberOfVideos)
 				switch (format[j])
 				{
 					case 'a':
-						printf ("%s", videos[i].author);
+						printf ("%s", STR (videos[i].author));
 						break;
 					case 'd':
-						printf ("%s", videos[i].duration);
+						printf ("%s", STR (videos[i].duration));
 						break;
 					case 'i':
-						printf ("%s", videos[i].id);
+						printf ("%s", STR (videos[i].id));
 						break;
 					case 't':
-						printf ("%s", videos[i].title);
+						printf ("%s", STR (videos[i].title));
 						break;
 					case 'R':
 						printf ("\n");
@@ -79,7 +82,7 @@ printVideo (char *format, Video *videos, int numberOfVideos)
 	{
 		for (int i = 0; i < numberOfVideos; i++)
 		{
-			printf ("%s\t%s\n", videos[i].id, videos[i].title);
+			printf ("%s\t%s\n", STR (videos[i].id), STR (videos[i].title));
 		}
 	}
 }
